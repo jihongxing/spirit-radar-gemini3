@@ -1,0 +1,154 @@
+version: '3.8'
+
+services:
+  # ---------------------------------------------------------------------------
+  # OpenIM Server (IM Core)
+  # ---------------------------------------------------------------------------
+  openim-server:
+    image: openim/openim-server:latest
+    container_name: openim-server
+    healthcheck:
+      test: [ "CMD", "openim-server", "check" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    environment:
+      - OPENIM_MINIO_ENDPOINT=http://minio:9000
+      - OPENIM_MONGO_ADDRESS=mongodb:27017
+      - OPENIM_REDIS_ADDRESS=redis:6379
+      - OPENIM_KAFKA_ADDRESS=kafka:9092
+      - OPENIM_ZOKEEPER_ADDRESS=zookeeper:2181
+      - OPENIM_ETCD_ADDRESS=host.docker.internal:12379
+    ports:
+      - "10001:10001" # API Port
+      - "10002:10002" # RPC Port
+    depends_on:
+      - mongodb
+      - redis
+      - kafka
+      - etcd
+      - minio
+    networks:
+      - spirit-net
+
+  openim-chat:
+    image: openim/openim-chat:latest
+    container_name: openim-chat
+    environment:
+      - OPENIM_SERVER_ADDRESS=openim-server:10001
+    ports:
+      - "10008:10008" # Chat API
+    depends_on:
+      - openim-server
+    networks:
+      - spirit-net
+
+  # ---------------------------------------------------------------------------
+  # Storage (MinIO)
+  # ---------------------------------------------------------------------------
+  minio:
+    image: minio/minio
+    container_name: minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: "root"
+      MINIO_ROOT_PASSWORD: "Password123!"
+    ports:
+      - "9000:9000" # API Port
+      - "9001:9001" # Console Port
+    volumes:
+      - minio_data:/data
+    networks:
+      - spirit-net
+
+  # ---------------------------------------------------------------------------
+  # Database & Cache
+  # ---------------------------------------------------------------------------
+  mongodb:
+    image: mongo:6.0
+    container_name: mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - spirit-net
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: postgres
+    environment:
+      POSTGRES_DB: spirit_radar
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - spirit-net
+
+  redis:
+    image: redis:7.0
+    container_name: redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - spirit-net
+
+  # ---------------------------------------------------------------------------
+  # Infrastructure (Kafka, Etcd, Zookeeper)
+  # ---------------------------------------------------------------------------
+  zookeeper:
+    image: wurstmeister/zookeeper
+    container_name: zookeeper
+    ports:
+      - "2181:2181"
+    networks:
+      - spirit-net
+
+  kafka:
+    image: wurstmeister/kafka
+    container_name: kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_ADVERTISED_HOST_NAME: kafka
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+    depends_on:
+      - zookeeper
+    networks:
+      - spirit-net
+
+  etcd:
+    image: gcr.io/etcd-development/etcd:v3.5.10
+    container_name: etcd
+    command:
+      - /usr/local/bin/etcd
+      - --name=etcd0
+      - --data-dir=/etcd-data
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd:2379
+      - --listen-peer-urls=http://0.0.0.0:2380
+      - --initial-advertise-peer-urls=http://etcd:2380
+      - --initial-cluster=etcd0=http://etcd:2380
+    ports:
+      - "12379:2379"
+      - "12380:2380"
+    volumes:
+      - etcd_data:/etcd-data
+    networks:
+      - spirit-net
+
+networks:
+  spirit-net:
+    driver: bridge
+
+volumes:
+  minio_data:
+  mongodb_data:
+  redis_data:
+  etcd_data:
+  postgres_data:

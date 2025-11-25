@@ -1,0 +1,38 @@
+# 环境配置文件夹 / Environment configuration folder
+envall/
+
+# 依赖目录 / Dependencies
+node_modules/
+
+# 日志文件 / Log files
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# 编辑器和IDE / Editors and IDEs
+.vscode/*
+!.vscode/extensions.json
+.idea
+*.swp
+*.swo
+*~
+.DS_Store
+
+# 构建输出 / Build output
+dist/
+build/
+.next/
+out/
+.turbo/
+
+# 环境变量文件 / Environment files
+.env
+.env.local
+.env.*.local
+
+# 临时文件 / Temporary files
+*.tmp
+.cache/

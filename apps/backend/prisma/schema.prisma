@@ -1,0 +1,209 @@
+// Prisma schema for Spirit Radar
+// 数据库配置 (Database Configuration)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 用户模型 (User Model)
+model User {
+  id            String    @id @default(uuid())
+  phone         String    @unique // 手机号 (Phone Number)
+  password      String    // 加密密码 (Encrypted Password)
+  nickname      String?   // 昵称 (Nickname)
+  avatar        String?   // 头像 URL (Avatar URL)
+  gender        String?   // 性别 male/female (Gender)
+  birthYear     Int?      // 出生年份 (Birth Year)
+  city          String?   // 所在城市 (City)
+  bio           String?   // 个人简介 (Bio)
+  
+  // 精神标签 (Spirit Tags)
+  spiritTags    String[]  // 用户选择的精神标签 (Selected Spirit Tags)
+  
+  // 会员等级 (VIP Level)
+  vipLevel      Int       @default(0) // 0普通 1月卡VIP 2年卡SVIP (0=Normal, 1=VIP, 2=SVIP)
+  vipExpireAt   DateTime? // VIP 过期时间 (VIP Expiry Date)
+  
+  // 消费等级 (Consumption Level)
+  consumeLevel  Int       @default(1) // 基于历史消费总额 (Based on Total Spending)
+  totalSpent    Float     @default(0) // 累计消费金额 CNY (Total Spent in CNY)
+  
+  // 精神等级 (Spirit Level)
+  spiritLevel   Int       @default(1) // 用户等级 1-99 (User Level 1-99)
+  spiritExp     Int       @default(0) // 当前经验值 (Current Experience Points)
+  
+  // 状态 (Status)
+  status        String    @default("online") // online/recharging/resonating/lost
+  
+  // OpenIM 集成 (OpenIM Integration)
+  openimUserId  String?   @unique // OpenIM 用户 ID (OpenIM User ID)
+  
+  // 位置信息 (Location)
+  lastLat       Float?    // 最后上报的纬度 (Last Reported Latitude)
+  lastLng       Float?    // 最后上报的经度 (Last Reported Longitude)
+  lastLocatedAt DateTime? // 最后定位时间 (Last Located Time)
+  
+  // 审核与安全 (Safety & Audit)
+  isBanned      Boolean   @default(false) // 是否被封禁 (Is Banned)
+  banReason     String?   // 封禁原因 (Ban Reason)
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  // 虚拟货币 (Virtual Currency)
+  coinBalance   Int       @default(0) // 金币余额 (Coin balance)
+  
+  // 关系 (Relations)
+  posts         Post[]            // 发布的动态 (Posted Content)
+  giftsSent     GiftTransaction[] @relation("GiftsSent") // 赠送的礼物 (Sent Gifts)
+  giftsReceived GiftTransaction[] @relation("GiftsReceived") // 收到的礼物 (Received Gifts)
+  persona       UserPersona?      // 用户画像 (User Persona)
+  
+  @@index([phone])
+  @@index([city, lastLat, lastLng]) // LBS 查询索引 (LBS Query Index)
+}
+
+// 动态/帖子 (Post/Dynamic Content)
+model Post {
+  id          String    @id @default(uuid())
+  authorId    String
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  
+  content     String?   // 文字内容 (Text Content)
+  mediaUrls   String[]  // 图片/视频 URLs (Media URLs)
+  mediaType   String?   // image/video
+  
+  visibility  String    @default("public") // public/followers/mutual/private
+  
+  likeCount   Int       @default(0) // 共振数 (Resonance Count)
+  commentCount Int      @default(0) // 评论数 (Comment Count)
+  
+  isDeleted   Boolean   @default(false)
+  deletedAt   DateTime?
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  @@index([authorId])
+  @@index([createdAt])
+}
+
+// 礼物商品表 (Gift Item Model)
+model Gift {
+  id        String   @id @default(uuid())
+  emoji     String   // 礼物 emoji 图标 (Gift emoji icon)
+  name      String   // 礼物名称 (Gift name)
+  price     Int      // 礼物价格（金币）(Price in coins)
+  category  String   // 礼物分类 (Category)
+  sortOrder Int      @default(0) // 排序 (Sort order)
+  isActive  Boolean  @default(true) // 是否启用 (Is active)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions GiftTransaction[]
+
+  @@index([sortOrder])
+  @@index([isActive])
+}
+
+// 礼物交易记录表 (Gift Transaction Model)
+model GiftTransaction {
+  id          String   @id @default(uuid())
+  
+  giftId      String
+  gift        Gift     @relation(fields: [giftId], references: [id])
+  
+  senderId    String
+  sender      User     @relation(name: "GiftsSent", fields: [senderId], references: [id], onDelete: Cascade)
+  
+  receiverId  String
+  receiver    User     @relation(name: "GiftsReceived", fields: [receiverId], references: [id], onDelete: Cascade)
+  
+  quantity    Int      @default(1) // 数量 (Quantity)
+  totalPrice  Int      // 总价格（金币）(Total price in coins)
+  message     String?  // 附加消息 (Optional message)
+  
+  createdAt   DateTime @default(now())
+
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([giftId])
+  @@index([createdAt])
+}
+
+// 用户画像 (User Persona - 27维度行为分析)
+// Based on 27-dimension behavioral analysis framework
+model UserPersona {
+  id          String    @id @default(uuid())
+  userId      String    @unique
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // ===== 心理/精神维度 (8个) =====
+  // Psychological/Mental Dimensions
+  emotionalTone       Json?     // 情绪调性 {positive, negative, dramatic, stable}
+  riskPreference      Float?    // 风险偏好 0-1
+  impulsiveness       Float?    // 冲动性 0-1
+  controlNeed         Float?    // 控制欲 0-1
+  attachmentStyle     String?   // 依恋模式 secure/anxious/avoidant
+  empathyCapacity     Float?    // 共情能力 0-1
+  selfPresentation    String?   // 自我呈现风格 confident/humble/dramatic
+  psychologicalNeeds  Json?     // 心理需求结构 {recognition, belonging, safety, achievement}
+  
+  // ===== 社交/行为维度 (9个) =====
+  // Social/Behavioral Dimensions
+  behavioralStability Float?    // 行为稳定性 0-1
+  socialActivityLevel String?   // 社交活跃度 high/medium/low
+  expressionStyle     String?   // 表达风格 verbose/concise/visual
+  interactionPattern  Json?     // 互动模式 {initiative, response_rate, preferred_time}
+  socialNetworkSize   Int?      // 社交网络规模
+  relationshipDepth   Float?    // 关系深度 0-1 (亲密度)
+  trustLevel          Float?    // 信任度 0-1
+  peakActiveHours     Json?     // 活跃时段 [hour_array]
+  avgSessionDuration  Float?    // 平均会话时长 (分钟)
+  
+  // ===== 内容偏好维度 (3个) =====
+  // Content Preference Dimensions
+  contentInterests    String[]  // 内容兴趣主题标签
+  contentEngagement   Float?    // 内容互动度 0-1
+  aestheticStyle      String?   // 审美风格偏好 cute/cool/dark/vibrant
+  
+  // ===== 消费行为维度 (4个) =====
+  // Consumption Behavior Dimensions
+  paymentCapability   Float?    // 付费能力评分 0-1
+  willingnessToPay    Float?    // 付费意愿 0-1
+  discountSensitivity Float?    // 折扣敏感度 0-1
+  ltvPrediction       Float?    // LTV预测值 (CNY)
+  
+  // ===== 职业/专业维度 (2个) =====
+  // Professional Dimensions
+  industryTags        String[]  // 行业标签
+  skillTags           String[]  // 技能标签
+  
+  // ===== 风控/异常维度 (1个) =====
+  // Risk Control Dimension
+  platformSafetyIndex Float     @default(1.0) // 平台安全指数 0-1 (1=安全，0=高风险)
+  
+  // ===== 行为统计原始数据 =====
+  // Raw Behavioral Statistics
+  totalLoginDays      Int       @default(0)   // 累计登录天数
+  totalPosts          Int       @default(0)   // 发布动态数
+  totalLikes          Int       @default(0)   // 点赞数
+  totalComments       Int       @default(0)   // 评论数
+  totalGiftsSent      Int       @default(0)   // 赠送礼物次数
+  totalGiftsReceived  Int       @default(0)   // 收到礼物次数
+  avgResponseTime     Float?    // 平均回复时间 (秒)
+  
+  // 更新时间
+  lastCalculatedAt    DateTime  @default(now()) // 最后一次计算画像时间
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  
+  @@index([userId])
+  @@index([platformSafetyIndex]) // 风控查询
+}
+

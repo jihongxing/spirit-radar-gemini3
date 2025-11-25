@@ -60,6 +60,10 @@ model User {
   
   // 关系 (Relations)
   posts         Post[]            // 发布的动态 (Posted Content)
+  comments      Comment[]         // 发布的评论 (Posted Comments)
+  likes         Like[]            // 点赞记录 (Likes)
+  following     Follow[]          @relation("Following") // 关注的人 (Following)
+  followers     Follow[]          @relation("Followers") // 粉丝 (Followers)
   giftsSent     GiftTransaction[] @relation("GiftsSent") // 赠送的礼物 (Sent Gifts)
   giftsReceived GiftTransaction[] @relation("GiftsReceived") // 收到的礼物 (Received Gifts)
   persona       UserPersona?      // 用户画像 (User Persona)
@@ -89,8 +93,12 @@ model Post {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   
+  // 性能优化索引 (Performance Optimization Indexes)
   @@index([authorId])
-  @@index([createdAt])
+  @@index([createdAt(sort: Desc)]) // 按时间倒序查询优化 (Optimize time-based queries)
+  @@index([authorId, createdAt(sort: Desc)]) // 用户动态列表优化 (User posts list optimization)
+  @@index([visibility, isDeleted, createdAt(sort: Desc)]) // Feed流查询优化 (Feed stream optimization)
+  @@index([isDeleted, createdAt(sort: Desc)]) // 软删除过滤优化 (Soft delete filter optimization)
 }
 
 // 礼物商品表 (Gift Item Model)
@@ -205,5 +213,202 @@ model UserPersona {
   
   @@index([userId])
   @@index([platformSafetyIndex]) // 风控查询
+}
+
+// 评论模型 (Comment Model)
+model Comment {
+  id          String    @id @default(uuid())
+  postId      String    // 所属动态 ID (Post ID)
+  authorId    String    // 评论作者 ID (Author ID)
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  
+  content     String    // 评论内容 (Comment Content)
+  
+  replyToId   String?   // 回复的评论 ID（null 表示顶级评论）(Reply To Comment ID)
+  
+  likeCount   Int       @default(0) // 点赞数 (Like Count)
+  
+  isDeleted   Boolean   @default(false)
+  deletedAt   DateTime?
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  // 性能优化索引 (Performance Optimization Indexes)
+  @@index([postId, isDeleted, createdAt(sort: Desc)]) // 动态评论列表优化 (Post comments list optimization)
+  @@index([authorId, createdAt(sort: Desc)]) // 用户评论历史优化 (User comments history optimization)
+  @@index([replyToId, isDeleted, createdAt]) // 回复列表查询优化 (Reply list optimization)
+  @@index([postId, replyToId]) // 顶级评论查询优化 (Top-level comments optimization)
+}
+
+// 点赞模型 (Like Model)
+model Like {
+  id          String   @id @default(uuid())
+  userId      String   // 点赞用户 ID (User ID)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  targetType  String   // 目标类型: post/comment (Target Type)
+  targetId    String   // 目标 ID (Target ID)
+  
+  createdAt   DateTime @default(now())
+  
+  // 性能优化索引 (Performance Optimization Indexes)
+  @@unique([userId, targetType, targetId]) // 防止重复点赞 (Prevent duplicate likes)
+  @@index([targetType, targetId, createdAt(sort: Desc)]) // 点赞列表查询优化 (Likes list optimization)
+  @@index([userId, createdAt(sort: Desc)]) // 用户点赞历史优化 (User likes history optimization)
+  @@index([targetId, targetType]) // 反向查询优化 (Reverse query optimization)
+}
+
+// 关注模型 (Follow Model)
+model Follow {
+  id          String   @id @default(uuid())
+  followerId  String   // 关注者 ID (Follower ID)
+  follower    User     @relation(name: "Following", fields: [followerId], references: [id], onDelete: Cascade)
+  
+  followingId String   // 被关注者 ID (Following ID)
+  following   User     @relation(name: "Followers", fields: [followingId], references: [id], onDelete: Cascade)
+  
+  createdAt   DateTime @default(now())
+  
+  // 性能优化索引 (Performance Optimization Indexes)
+  @@unique([followerId, followingId]) // 防止重复关注 (Prevent duplicate follows)
+  @@index([followerId, createdAt(sort: Desc)]) // 关注列表查询优化 (Following list optimization)
+  @@index([followingId, createdAt(sort: Desc)]) // 粉丝列表查询优化 (Followers list optimization)
+  @@index([followerId, followingId]) // 关系检查优化 (Relationship check optimization)
+}
+
+// ============================================
+// 消息功能增强模型 (Message Features Models)
+// ============================================
+
+// 消息收藏模型 (Message Favorites Model)
+model MessageFavorite {
+  id              String   @id @default(uuid())
+  userId          String   @map("user_id")
+  messageId       String   @map("message_id")
+  conversationId  String   @map("conversation_id")
+  
+  messageType     String   @map("message_type")
+  messageContent  String?  @map("message_content") @db.Text
+  messageData     Json?    @map("message_data")
+  senderId        String   @map("sender_id")
+  senderName      String?  @map("sender_name") @db.VarChar(100)
+  
+  tags            Json?
+  category        String?  @db.VarChar(50)
+  notes           String?  @db.Text
+  
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  
+  @@unique([userId, messageId], map: "uk_user_message")
+  @@index([userId], map: "idx_favorites_user_id")
+  @@index([conversationId], map: "idx_favorites_conversation_id")
+  @@index([messageType], map: "idx_favorites_message_type")
+  @@index([createdAt], map: "idx_favorites_created_at")
+  @@index([category], map: "idx_favorites_category")
+  @@map("message_favorites")
+}
+
+// 消息转发记录模型 (Message Forward Records)
+model MessageForward {
+  id                     String   @id @default(uuid())
+  originalMessageId      String   @map("original_message_id")
+  originalConversationId String   @map("original_conversation_id")
+  forwardToConversationId String  @map("forward_to_conversation_id")
+  forwardByUserId        String   @map("forward_by_user_id")
+  forwardedMessageId     String?  @map("forwarded_message_id")
+  createdAt              DateTime @default(now()) @map("created_at")
+  
+  @@index([originalMessageId], map: "idx_forwards_original_message")
+  @@index([forwardByUserId], map: "idx_forwards_forward_by_user")
+  @@index([createdAt], map: "idx_forwards_created_at")
+  @@map("message_forwards")
+}
+
+// 消息撤回记录模型 (Message Recall Records)
+model MessageRecall {
+  id                String    @id @default(uuid())
+  messageId         String    @map("message_id")
+  conversationId    String    @map("conversation_id")
+  userId            String    @map("user_id")
+  messageContent    String?   @map("message_content") @db.Text
+  messageData       Json?     @map("message_data")
+  recallReason      String?   @map("recall_reason") @db.VarChar(200)
+  canReEdit         Boolean   @default(true) @map("can_re_edit")
+  originalSendTime  DateTime? @map("original_send_time")
+  recalledAt        DateTime  @default(now()) @map("recalled_at")
+  
+  @@index([messageId], map: "idx_recalls_message_id")
+  @@index([userId], map: "idx_recalls_user_id")
+  @@index([conversationId], map: "idx_recalls_conversation_id")
+  @@index([recalledAt], map: "idx_recalls_recalled_at")
+  @@map("message_recalls")
+}
+
+// 消息搜索索引模型 (Message Search Index)
+model MessageSearchIndex {
+  id                String   @id @default(uuid())
+  messageId         String   @map("message_id") @unique
+  conversationId    String   @map("conversation_id")
+  userId            String   @map("user_id")
+  senderId          String   @map("sender_id")
+  messageType       String   @map("message_type")
+  contentText       String?  @map("content_text") @db.Text
+  contentKeywords   String?  @map("content_keywords") @db.VarChar(500)
+  hasAttachment     Boolean  @default(false) @map("has_attachment")
+  attachmentType    String?  @map("attachment_type") @db.VarChar(50)
+  fileName          String?  @map("file_name") @db.VarChar(255)
+  messageTime       DateTime @map("message_time")
+  createdAt         DateTime @default(now()) @map("created_at")
+  
+  @@index([userId], map: "idx_search_user_id")
+  @@index([conversationId], map: "idx_search_conversation_id")
+  @@index([messageType], map: "idx_search_message_type")
+  @@index([messageTime], map: "idx_search_message_time")
+  @@index([senderId], map: "idx_search_sender_id")
+  @@map("message_search_index")
+}
+
+// 音频波形数据模型 (Audio Waveform Data)
+model AudioWaveform {
+  id             String   @id @default(uuid())
+  messageId      String   @unique @map("message_id")
+  audioUrl       String   @map("audio_url") @db.VarChar(500)
+  waveformData   Json     @map("waveform_data")
+  sampleRate     Int      @default(44100) @map("sample_rate")
+  duration       Decimal  @map("duration") @db.Decimal(10, 2)
+  peaksCount     Int      @default(100) @map("peaks_count")
+  status         String   @default("pending") @db.VarChar(20)
+  errorMessage   String?  @map("error_message") @db.Text
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  
+  @@index([messageId], map: "idx_waveforms_message_id")
+  @@index([status], map: "idx_waveforms_status")
+  @@map("audio_waveforms")
+}
+
+// 视频预加载缓存模型 (Video Preload Cache)
+model VideoPreloadCache {
+  id             String    @id @default(uuid())
+  messageId      String    @unique @map("message_id")
+  videoUrl       String    @map("video_url") @db.VarChar(500)
+  thumbnailUrl   String    @map("thumbnail_url") @db.VarChar(500)
+  previewUrl     String?   @map("preview_url") @db.VarChar(500)
+  duration       Decimal   @map("duration") @db.Decimal(10, 2)
+  fileSize       BigInt?   @map("file_size")
+  resolution     String?   @map("resolution") @db.VarChar(20)
+  cdnUrl         String?   @map("cdn_url") @db.VarChar(500)
+  cdnStatus      String    @default("pending") @map("cdn_status") @db.VarChar(20)
+  playCount      Int       @default(0) @map("play_count")
+  lastPlayedAt   DateTime? @map("last_played_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  
+  @@index([messageId], map: "idx_video_message_id")
+  @@index([cdnStatus], map: "idx_video_cdn_status")
+  @@index([playCount], map: "idx_video_play_count")
+  @@map("video_preload_cache")
 }
 

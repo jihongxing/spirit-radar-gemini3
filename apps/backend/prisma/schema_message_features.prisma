@@ -1,0 +1,178 @@
+// 消息功能增强 Prisma Schema
+// Message Features Enhancement Prisma Schema
+
+// ============================================
+// 消息收藏模型 (Message Favorites Model)
+// ============================================
+model MessageFavorite {
+  id              String   @id @default(uuid())
+  userId          String   @map("user_id")
+  messageId       String   @map("message_id")
+  conversationId  String   @map("conversation_id")
+  
+  // 消息快照 (Message Snapshot)
+  messageType     String   @map("message_type")
+  messageContent  String?  @map("message_content") @db.Text
+  messageData     Json?    @map("message_data")
+  senderId        String   @map("sender_id")
+  senderName      String?  @map("sender_name") @db.VarChar(100)
+  
+  // 标签和分类 (Tags and Categories)
+  tags            Json?
+  category        String?  @db.VarChar(50)
+  notes           String?  @db.Text
+  
+  // 时间戳 (Timestamps)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  
+  @@unique([userId, messageId], map: "uk_user_message")
+  @@index([userId], map: "idx_user_id")
+  @@index([conversationId], map: "idx_conversation_id")
+  @@index([messageType], map: "idx_message_type")
+  @@index([createdAt], map: "idx_created_at")
+  @@index([category], map: "idx_category")
+  @@map("message_favorites")
+}
+
+// ============================================
+// 消息转发记录模型 (Message Forward Records)
+// ============================================
+model MessageForward {
+  id                     String   @id @default(uuid())
+  originalMessageId      String   @map("original_message_id")
+  originalConversationId String   @map("original_conversation_id")
+  forwardToConversationId String  @map("forward_to_conversation_id")
+  forwardByUserId        String   @map("forward_by_user_id")
+  
+  // 转发消息ID (Forwarded Message ID)
+  forwardedMessageId     String?  @map("forwarded_message_id")
+  
+  // 时间戳 (Timestamps)
+  createdAt              DateTime @default(now()) @map("created_at")
+  
+  @@index([originalMessageId], map: "idx_original_message")
+  @@index([forwardByUserId], map: "idx_forward_by_user")
+  @@index([createdAt], map: "idx_created_at")
+  @@map("message_forwards")
+}
+
+// ============================================
+// 消息撤回记录模型 (Message Recall Records)
+// ============================================
+model MessageRecall {
+  id                String    @id @default(uuid())
+  messageId         String    @map("message_id")
+  conversationId    String    @map("conversation_id")
+  userId            String    @map("user_id")
+  
+  // 消息快照 (Message Snapshot)
+  messageContent    String?   @map("message_content") @db.Text
+  messageData       Json?     @map("message_data")
+  
+  // 撤回信息 (Recall Info)
+  recallReason      String?   @map("recall_reason") @db.VarChar(200)
+  canReEdit         Boolean   @default(true) @map("can_re_edit")
+  
+  // 时间戳 (Timestamps)
+  originalSendTime  DateTime? @map("original_send_time")
+  recalledAt        DateTime  @default(now()) @map("recalled_at")
+  
+  @@index([messageId], map: "idx_message_id")
+  @@index([userId], map: "idx_user_id")
+  @@index([conversationId], map: "idx_conversation_id")
+  @@index([recalledAt], map: "idx_recalled_at")
+  @@map("message_recalls")
+}
+
+// ============================================
+// 消息搜索索引模型 (Message Search Index)
+// ============================================
+model MessageSearchIndex {
+  id                String   @id @default(uuid())
+  messageId         String   @map("message_id") @unique
+  conversationId    String   @map("conversation_id")
+  userId            String   @map("user_id")
+  senderId          String   @map("sender_id")
+  
+  // 搜索字段 (Search Fields)
+  messageType       String   @map("message_type")
+  contentText       String?  @map("content_text") @db.Text
+  contentKeywords   String?  @map("content_keywords") @db.VarChar(500)
+  
+  // 元数据 (Metadata)
+  hasAttachment     Boolean  @default(false) @map("has_attachment")
+  attachmentType    String?  @map("attachment_type") @db.VarChar(50)
+  fileName          String?  @map("file_name") @db.VarChar(255)
+  
+  // 时间戳 (Timestamps)
+  messageTime       DateTime @map("message_time")
+  createdAt         DateTime @default(now()) @map("created_at")
+  
+  @@index([userId], map: "idx_user_id")
+  @@index([conversationId], map: "idx_conversation_id")
+  @@index([messageType], map: "idx_message_type")
+  @@index([messageTime], map: "idx_message_time")
+  @@index([senderId], map: "idx_sender_id")
+  @@map("message_search_index")
+}
+
+// ============================================
+// 音频波形数据模型 (Audio Waveform Data)
+// ============================================
+model AudioWaveform {
+  id             String   @id @default(uuid())
+  messageId      String   @unique @map("message_id")
+  audioUrl       String   @map("audio_url") @db.VarChar(500)
+  
+  // 波形数据 (Waveform Data)
+  waveformData   Json     @map("waveform_data")
+  sampleRate     Int      @default(44100) @map("sample_rate")
+  duration       Decimal  @map("duration") @db.Decimal(10, 2)
+  peaksCount     Int      @default(100) @map("peaks_count")
+  
+  // 处理状态 (Processing Status)
+  status         String   @default("pending") @db.VarChar(20)
+  errorMessage   String?  @map("error_message") @db.Text
+  
+  // 时间戳 (Timestamps)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  
+  @@index([messageId], map: "idx_message_id")
+  @@index([status], map: "idx_status")
+  @@map("audio_waveforms")
+}
+
+// ============================================
+// 视频预加载缓存模型 (Video Preload Cache)
+// ============================================
+model VideoPreloadCache {
+  id             String    @id @default(uuid())
+  messageId      String    @unique @map("message_id")
+  videoUrl       String    @map("video_url") @db.VarChar(500)
+  
+  // 预加载数据 (Preload Data)
+  thumbnailUrl   String    @map("thumbnail_url") @db.VarChar(500)
+  previewUrl     String?   @map("preview_url") @db.VarChar(500)
+  duration       Decimal   @map("duration") @db.Decimal(10, 2)
+  fileSize       BigInt?   @map("file_size")
+  resolution     String?   @map("resolution") @db.VarChar(20)
+  
+  // CDN缓存 (CDN Cache)
+  cdnUrl         String?   @map("cdn_url") @db.VarChar(500)
+  cdnStatus      String    @default("pending") @map("cdn_status") @db.VarChar(20)
+  
+  // 播放统计 (Play Statistics)
+  playCount      Int       @default(0) @map("play_count")
+  lastPlayedAt   DateTime? @map("last_played_at")
+  
+  // 时间戳 (Timestamps)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  
+  @@index([messageId], map: "idx_message_id")
+  @@index([cdnStatus], map: "idx_cdn_status")
+  @@index([playCount], map: "idx_play_count")
+  @@map("video_preload_cache")
+}

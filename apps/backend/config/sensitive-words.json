@@ -1,0 +1,99 @@
+{
+  "version": "1.0.0",
+  "lastUpdate": "2025-11-25",
+  "categories": {
+    "political": {
+      "name": "政治敏感词",
+      "enabled": true,
+      "words": [
+        "习近平",
+        "毛泽东",
+        "邓小平",
+        "胡锦涛",
+        "江泽民",
+        "共产党",
+        "法轮功",
+        "六四",
+        "天安门事件"
+      ]
+    },
+    "pornographic": {
+      "name": "色情低俗词汇",
+      "enabled": true,
+      "words": [
+        "色情",
+        "黄色",
+        "裸体",
+        "性交",
+        "fuck",
+        "shit",
+        "porn",
+        "sex"
+      ]
+    },
+    "gambling": {
+      "name": "赌博相关",
+      "enabled": true,
+      "words": [
+        "赌博",
+        "赌场",
+        "博彩",
+        "六合彩",
+        "开奖",
+        "赌钱",
+        "赌球"
+      ]
+    },
+    "violence": {
+      "name": "暴力相关",
+      "enabled": true,
+      "words": [
+        "杀人",
+        "自杀",
+        "爆炸",
+        "恐怖袭击",
+        "血腥",
+        "暴力"
+      ]
+    },
+    "illegal": {
+      "name": "违法犯罪",
+      "enabled": true,
+      "words": [
+        "贩毒",
+        "走私",
+        "诈骗",
+        "洗钱",
+        "买卖枪支",
+        "贩卖人口",
+        "偷税漏税"
+      ]
+    },
+    "advertisement": {
+      "name": "广告营销",
+      "enabled": true,
+      "words": [
+        "微商",
+        "代购",
+        "加微信",
+        "扫码关注",
+        "免费领取",
+        "限时优惠",
+        "点击领取"
+      ]
+    },
+    "abuse": {
+      "name": "辱骂词汇",
+      "enabled": true,
+      "words": [
+        "傻逼",
+        "fuck",
+        "shit",
+        "婊子",
+        "贱人",
+        "sb",
+        "nc"
+      ]
+    }
+  }
+}

@@ -1,0 +1,50 @@
+# Prometheus配置文件
+# Prometheus Configuration File
+
+global:
+  scrape_interval: 15s      # 默认抓取间隔 (Default scrape interval)
+  evaluation_interval: 15s  # 默认评估间隔 (Default evaluation interval)
+  external_labels:
+    cluster: 'spirit-radar'
+    environment: 'production'
+
+# 告警管理器配置 (Alertmanager configuration)
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - alertmanager:9093
+
+# 告警规则文件 (Alert rule files)
+rule_files:
+  - "alerts/*.yml"
+
+# 抓取配置 (Scrape configurations)
+scrape_configs:
+  # Spirit Radar Backend应用监控
+  - job_name: 'spirit-radar-backend'
+    static_configs:
+      - targets: ['localhost:3000']  # 应用服务地址
+    metrics_path: '/metrics'          # Prometheus指标端点
+    scrape_interval: 10s              # 10秒抓取一次
+    scrape_timeout: 5s                # 抓取超时时间
+
+  # Prometheus自身监控
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Node Exporter - 系统指标
+  - job_name: 'node'
+    static_configs:
+      - targets: ['localhost:9100']
+
+  # PostgreSQL Exporter - 数据库指标
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['localhost:9187']
+
+  # Redis Exporter - 缓存指标（如果使用Redis）
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['localhost:9121']

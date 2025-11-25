@@ -7,8 +7,8 @@ import { OpenimService } from './openim.service';
  * OpenIM Module
  */
 @Module({
-    imports: [HttpModule, ConfigModule],
-    providers: [OpenimService],
-    exports: [OpenimService],
+  imports: [HttpModule, ConfigModule],
+  providers: [OpenimService],
+  exports: [OpenimService],
 })
-export class OpenimModule { }
+export class OpenimModule {}

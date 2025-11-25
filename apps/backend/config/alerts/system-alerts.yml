@@ -1,0 +1,103 @@
+# 系统资源告警规则
+# System Resource Alert Rules
+
+groups:
+  - name: system_alerts
+    interval: 30s
+    rules:
+      # 高CPU使用率告警 (High CPU usage alert)
+      - alert: HighCpuUsage
+        expr: |
+          100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+          category: system
+        annotations:
+          summary: "CPU使用率过高"
+          description: "实例 {{ $labels.instance }} CPU使用率超过80%，当前值: {{ $value }}%"
+
+      # 高内存使用率告警 (High memory usage alert)
+      - alert: HighMemoryUsage
+        expr: |
+          (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          category: system
+        annotations:
+          summary: "内存使用率过高"
+          description: "实例 {{ $labels.instance }} 内存使用率超过85%，当前值: {{ $value }}%"
+
+      # 磁盘空间不足告警 (Low disk space alert)
+      - alert: LowDiskSpace
+        expr: |
+          (node_filesystem_avail_bytes{fstype!="tmpfs"} / node_filesystem_size_bytes{fstype!="tmpfs"}) * 100 < 15
+        for: 5m
+        labels:
+          severity: warning
+          category: system
+        annotations:
+          summary: "磁盘空间不足"
+          description: "实例 {{ $labels.instance }} 磁盘 {{ $labels.mountpoint }} 可用空间低于15%"
+
+      # 数据库连接数过高 (High database connections)
+      - alert: HighDatabaseConnections
+        expr: |
+          pg_stat_database_numbackends > 80
+        for: 5m
+        labels:
+          severity: warning
+          category: database
+        annotations:
+          summary: "数据库连接数过高"
+          description: "数据库 {{ $labels.datname }} 当前连接数: {{ $value }}"
+
+      # 数据库慢查询 (Slow database queries)
+      - alert: DatabaseSlowQueries
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(database_query_duration_seconds_bucket[5m])) by (le, operation)
+          ) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+          category: database
+        annotations:
+          summary: "数据库查询响应慢"
+          description: "操作 {{ $labels.operation }} 的P95响应时间超过500ms，当前值: {{ $value }}秒"
+
+      # 缓存命中率低 (Low cache hit rate)
+      - alert: LowCacheHitRate
+        expr: |
+          cache_hit_rate < 50
+        for: 10m
+        labels:
+          severity: info
+          category: performance
+        annotations:
+          summary: "缓存命中率过低"
+          description: "缓存类型 {{ $labels.cache_type }} 命中率低于50%，当前值: {{ $value }}%"
+
+      # 服务不可用 (Service down)
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: availability
+        annotations:
+          summary: "服务不可用"
+          description: "实例 {{ $labels.instance }} (job: {{ $labels.job }}) 已宕机超过1分钟"
+
+      # 活跃连接数过高 (High active connections)
+      - alert: HighActiveConnections
+        expr: |
+          active_connections > 1000
+        for: 5m
+        labels:
+          severity: warning
+          category: system
+        annotations:
+          summary: "活跃连接数过高"
+          description: "当前活跃连接数: {{ $value }}，可能存在连接泄漏"

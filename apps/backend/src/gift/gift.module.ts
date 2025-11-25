@@ -8,9 +8,9 @@ import { PrismaModule } from '../prisma/prisma.module';
  * Gift Module - Gift system module
  */
 @Module({
-    imports: [PrismaModule],
-    controllers: [GiftController],
-    providers: [GiftService],
-    exports: [GiftService],
+  imports: [PrismaModule],
+  controllers: [GiftController],
+  providers: [GiftService],
+  exports: [GiftService],
 })
-export class GiftModule { }
+export class GiftModule {}

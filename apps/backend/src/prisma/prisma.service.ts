@@ -1,10 +1,15 @@
-import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  OnModuleInit,
+  OnModuleDestroy,
+  Logger,
+} from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 
 /**
  * Prisma Service - 数据库连接服务
  * Prisma Service - Database Connection Service
- * 
+ *
  * 使用组合模式而非继承，避免 Prisma Client 运行时错误
  * Using composition instead of inheritance to avoid runtime errors
  */

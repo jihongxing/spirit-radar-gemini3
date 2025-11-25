@@ -1,0 +1,98 @@
+# API告警规则
+# API Alert Rules
+
+groups:
+  - name: api_alerts
+    interval: 30s
+    rules:
+      # 高错误率告警 (High error rate alert)
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum(rate(http_request_errors_total[5m])) /
+            sum(rate(http_requests_total[5m]))
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          category: api
+        annotations:
+          summary: "API错误率过高"
+          description: "过去5分钟API错误率超过5%，当前值: {{ $value | humanizePercentage }}"
+
+      # 严重错误率告警 (Critical error rate alert)
+      - alert: CriticalErrorRate
+        expr: |
+          (
+            sum(rate(http_request_errors_total[5m])) /
+            sum(rate(http_requests_total[5m]))
+          ) > 0.10
+        for: 2m
+        labels:
+          severity: critical
+          category: api
+        annotations:
+          summary: "API错误率严重过高"
+          description: "过去2分钟API错误率超过10%，当前值: {{ $value | humanizePercentage }}"
+
+      # 慢响应告警 (Slow response alert)
+      - alert: SlowResponseTime
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_request_duration_seconds_bucket[5m])) by (le, route)
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+          category: performance
+        annotations:
+          summary: "API响应时间过慢"
+          description: "路由 {{ $labels.route }} 的P95响应时间超过1秒，当前值: {{ $value }}秒"
+
+      # 请求量骤降告警 (Request volume drop alert)
+      - alert: LowRequestVolume
+        expr: |
+          sum(rate(http_requests_total[5m])) < 1
+        for: 10m
+        labels:
+          severity: warning
+          category: availability
+        annotations:
+          summary: "API请求量异常低"
+          description: "过去5分钟平均每秒请求数小于1，可能服务异常"
+
+      # 速率限制触发过多 (Rate limit exceeded too often)
+      - alert: HighRateLimitExceeded
+        expr: |
+          sum(rate(rate_limit_exceeded_total[5m])) > 10
+        for: 5m
+        labels:
+          severity: info
+          category: security
+        annotations:
+          summary: "速率限制频繁触发"
+          description: "过去5分钟内速率限制被触发超过10次/秒"
+
+      # 认证失败过多 (Too many authentication failures)
+      - alert: HighAuthFailures
+        expr: |
+          sum(rate(auth_failures_total[5m])) > 5
+        for: 5m
+        labels:
+          severity: warning
+          category: security
+        annotations:
+          summary: "认证失败次数过多"
+          description: "过去5分钟内认证失败超过5次/秒，可能存在攻击"
+
+      # 敏感词检测异常 (Sensitive word detection spike)
+      - alert: SensitiveWordSpike
+        expr: |
+          sum(rate(sensitive_word_detected_total[5m])) > 20
+        for: 5m
+        labels:
+          severity: info
+          category: content_safety
+        annotations:
+          summary: "敏感词检测量激增"
+          description: "过去5分钟内敏感词检测超过20次/秒"

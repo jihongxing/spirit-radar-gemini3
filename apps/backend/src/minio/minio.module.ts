@@ -6,8 +6,8 @@ import { MinioService } from './minio.service';
  * MinIO Module
  */
 @Module({
-    imports: [ConfigModule],
-    providers: [MinioService],
-    exports: [MinioService],
+  imports: [ConfigModule],
+  providers: [MinioService],
+  exports: [MinioService],
 })
-export class MinioModule { }
+export class MinioModule {}

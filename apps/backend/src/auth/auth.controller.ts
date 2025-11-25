@@ -1,5 +1,7 @@
 import { Controller, Post, Body } from '@nestjs/common';
 import { AuthService } from './auth.service';
+import { RegisterDto, LoginDto } from './dto';
+import { Public } from './decorators/public.decorator';
 
 /**
  * Auth Controller - 认证控制器
@@ -7,30 +9,31 @@ import { AuthService } from './auth.service';
  */
 @Controller('auth')
 export class AuthController {
-    constructor(private authService: AuthService) { }
+  constructor(private authService: AuthService) {}
 
-    /**
-     * 用户注册
-     * POST /auth/register
-     */
-    @Post('register')
-    async register(
-        @Body('phone') phone: string,
-        @Body('password') password: string,
-        @Body('nickname') nickname?: string,
-    ) {
-        return this.authService.register(phone, password, nickname);
-    }
+  /**
+   * 用户注册
+   * User Registration
+   * POST /auth/register
+   */
+  @Public()
+  @Post('register')
+  async register(@Body() registerDto: RegisterDto) {
+    return this.authService.register(
+      registerDto.phone,
+      registerDto.password,
+      registerDto.nickname,
+    );
+  }
 
-    /**
-     * 用户登录
-     * POST /auth/login
-     */
-    @Post('login')
-    async login(
-        @Body('phone') phone: string,
-        @Body('password') password: string,
-    ) {
-        return this.authService.login(phone, password);
-    }
+  /**
+   * 用户登录
+   * User Login
+   * POST /auth/login
+   */
+  @Public()
+  @Post('login')
+  async login(@Body() loginDto: LoginDto) {
+    return this.authService.login(loginDto.phone, loginDto.password);
+  }
 }

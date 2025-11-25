@@ -6,7 +6,7 @@
  * Demonstrates PostgreSQL full-text search capabilities
  */
 
-import { PrismaService } from './src/services/prisma.service';
+import { PrismaService } from './src/prisma/prisma.service';
 import { SearchService } from './src/services/search.service';
 
 const prisma = new PrismaService();

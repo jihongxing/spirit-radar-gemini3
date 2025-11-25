@@ -25,8 +25,8 @@ import { MessageModule } from './modules/message.module';
       isGlobal: true,
       envFilePath: '.env',
     }),
+    PrismaModule, // 先加载 PrismaModule (Load PrismaModule first)
     CommonFactoryModule, // 通用工厂模块 (Common Factory Module)
-    PrismaModule,
     AuthModule,
     OpenimModule,
     MinioModule,

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from './prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
 /**
@@ -86,7 +86,7 @@ export class SearchService {
 
       // PostgreSQL全文搜索查询
       // 使用to_tsvector和to_tsquery进行全文搜索
-      const searchResults = await this.prisma.$queryRawUnsafe<any[]>(
+      const searchResults = await (this.prisma.$queryRawUnsafe as any)(
         `
         SELECT 
           id,
@@ -120,9 +120,7 @@ export class SearchService {
       );
 
       // 获取总数
-      const countResult = await this.prisma.$queryRawUnsafe<
-        Array<{ count: bigint }>
-      >(
+      const countResult = await (this.prisma.$queryRawUnsafe as any)(
         `
         SELECT COUNT(*) as count
         FROM message_search_index
@@ -164,7 +162,7 @@ export class SearchService {
     limit: number = 10,
   ): Promise<any[]> {
     try {
-      const results = await this.prisma.$queryRawUnsafe<any[]>(
+      const results = await (this.prisma.$queryRawUnsafe as any)(
         `
         SELECT DISTINCT
           content_text,
@@ -246,7 +244,7 @@ export class SearchService {
     limit: number = 20,
   ): Promise<any[]> {
     try {
-      const results = await this.prisma.$queryRawUnsafe<any[]>(
+      const results = await (this.prisma.$queryRawUnsafe as any)(
         `
         SELECT *
         FROM message_search_index
@@ -484,7 +482,7 @@ export class SearchService {
     limit: number = 5,
   ): Promise<string[]> {
     try {
-      const results = await this.prisma.$queryRaw<Array<{ text: string }>>`
+      const results = await (this.prisma.$queryRaw as any)`
         SELECT DISTINCT content_text as text
         FROM message_search_index
         WHERE user_id = ${userId}

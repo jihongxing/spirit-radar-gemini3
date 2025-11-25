@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from './prisma.service';
-import { RedisService } from './redis.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { CacheFactory } from '../common/factories/CacheFactory';
 import axios from 'axios';
 import ffmpeg from 'fluent-ffmpeg';
 import ffmpegPath from '@ffmpeg-installer/ffmpeg';
@@ -14,23 +14,23 @@ ffmpeg.setFfmpegPath(ffmpegPath.path);
 /**
  * AudioWaveformService - 音频波形服务
  * Audio Waveform Service
- * 
+ *
  * 提供音频波形数据生成、存储和查询功能
  * Provides audio waveform data generation, storage and query functions
  */
 
 export interface WaveformData {
-  peaks: number[];           // 波形峰值数组 (Waveform peaks array)
-  duration: number;          // 音频时长(秒) (Audio duration in seconds)
-  sampleRate: number;        // 采样率 (Sample rate)
-  peaksCount: number;        // 峰值数量 (Number of peaks)
-  channels: number;          // 声道数 (Number of channels)
+  peaks: number[]; // 波形峰值数组 (Waveform peaks array)
+  duration: number; // 音频时长(秒) (Audio duration in seconds)
+  sampleRate: number; // 采样率 (Sample rate)
+  peaksCount: number; // 峰值数量 (Number of peaks)
+  channels: number; // 声道数 (Number of channels)
 }
 
 export interface GenerateWaveformOptions {
-  peaksCount?: number;       // 峰值数量，默认100 (Number of peaks, default 100)
-  sampleRate?: number;       // 采样率，默认44100 (Sample rate, default 44100)
-  normalize?: boolean;       // 是否归一化，默认true (Normalize, default true)
+  peaksCount?: number; // 峰值数量，默认100 (Number of peaks, default 100)
+  sampleRate?: number; // 采样率，默认44100 (Sample rate, default 44100)
+  normalize?: boolean; // 是否归一化，默认true (Normalize, default true)
 }
 
 @Injectable()
@@ -40,7 +40,7 @@ export class AudioWaveformService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly redis: RedisService,
+    private readonly cacheFactory: CacheFactory,
   ) {}
 
   // ============================================
@@ -66,7 +66,12 @@ export class AudioWaveformService {
       console.log(`[AudioWaveform] Generating waveform for ${messageId}`);
 
       // 1. 创建待处理记录
-      await this.createPendingWaveform(messageId, audioUrl, peaksCount, sampleRate);
+      await this.createPendingWaveform(
+        messageId,
+        audioUrl,
+        peaksCount,
+        sampleRate,
+      );
 
       // 2. 下载音频文件（可选，取决于实现）
       // const audioBuffer = await this.downloadAudio(audioUrl);
@@ -84,12 +89,17 @@ export class AudioWaveformService {
       // 4. 保存到数据库
       await this.saveWaveform(messageId, waveformData);
 
-      console.log(`[AudioWaveform] Waveform generated successfully for ${messageId}`);
+      console.log(
+        `[AudioWaveform] Waveform generated successfully for ${messageId}`,
+      );
 
       return waveformData;
     } catch (error) {
-      console.error(`[AudioWaveform] Failed to generate waveform for ${messageId}:`, error);
-      
+      console.error(
+        `[AudioWaveform] Failed to generate waveform for ${messageId}:`,
+        error,
+      );
+
       // 更新状态为失败
       await this.updateWaveformStatus(
         messageId,
@@ -116,19 +126,19 @@ export class AudioWaveformService {
 
     try {
       console.log('[AudioWaveform] Downloading audio from:', audioUrl);
-      
+
       // 1. 下载音频文件到临时目录
       tempAudioPath = await this.downloadAudio(audioUrl);
-      
+
       // 2. 使用FFmpeg转换为WAV格式并提取音频数据
       tempWavPath = await this.convertToWav(tempAudioPath, sampleRate);
-      
+
       // 3. 获取音频时长
       const duration = await this.getAudioDurationWithFFmpeg(tempWavPath);
-      
+
       // 4. 从WAV文件提取峰值数据
       const peaks = await this.extractPeaksFromWav(tempWavPath, peaksCount);
-      
+
       const waveformData: WaveformData = {
         peaks: normalize ? this.normalizePeaks(peaks) : peaks,
         duration,
@@ -166,7 +176,7 @@ export class AudioWaveformService {
     });
 
     const writer = fs.createWriteStream(tempPath);
-    response.data.pipe(writer);
+    (response.data as any).pipe(writer);
 
     return new Promise((resolve, reject) => {
       writer.on('finish', () => resolve(tempPath));
@@ -246,7 +256,10 @@ export class AudioWaveformService {
 
         for (let i = 0; i < peaksCount; i++) {
           const startSample = i * samplesPerPeak;
-          const endSample = Math.min(startSample + samplesPerPeak, totalSamples);
+          const endSample = Math.min(
+            startSample + samplesPerPeak,
+            totalSamples,
+          );
 
           let maxAmplitude = 0;
 
@@ -376,11 +389,7 @@ export class AudioWaveformService {
       });
 
       // 缓存波形数据 (1小时)
-      await this.redis.setJSON(
-        `waveform:${messageId}`,
-        waveformData,
-        3600,
-      );
+      await this.cacheFactory.set(`waveform:${messageId}`, waveformData, 3600);
     } catch (error) {
       console.error('[AudioWaveform] Save waveform failed:', error);
       throw error;
@@ -416,7 +425,9 @@ export class AudioWaveformService {
   async getWaveform(messageId: string): Promise<WaveformData | null> {
     try {
       // 1. 尝试从缓存获取
-      const cached = await this.redis.getJSON<WaveformData>(`waveform:${messageId}`);
+      const cached = await this.cacheFactory.get<WaveformData>(
+        `waveform:${messageId}`,
+      );
       if (cached) {
         console.log(`[AudioWaveform] Cache hit for ${messageId}`);
         return cached;
@@ -442,10 +453,10 @@ export class AudioWaveformService {
         };
       }
 
-      const waveformData = record.waveformData as WaveformData;
+      const waveformData = record.waveformData as unknown as WaveformData;
 
       // 3. 写入缓存
-      await this.redis.setJSON(`waveform:${messageId}`, waveformData, 3600);
+      await this.cacheFactory.set(`waveform:${messageId}`, waveformData, 3600);
 
       return waveformData;
     } catch (error) {
@@ -498,7 +509,7 @@ export class AudioWaveformService {
       });
 
       // 2. 删除缓存
-      await this.redis.del(`waveform:${messageId}`);
+      await this.cacheFactory.del(`waveform:${messageId}`);
 
       console.log(`[AudioWaveform] Deleted waveform for ${messageId}`);
     } catch (error) {
@@ -554,7 +565,7 @@ export class AudioWaveformService {
       }
 
       // 2. 删除旧缓存
-      await this.redis.del(`waveform:${messageId}`);
+      await this.cacheFactory.del(`waveform:${messageId}`);
 
       // 3. 重新生成
       return await this.generateWaveform(record.audioUrl, messageId, {
@@ -601,8 +612,10 @@ export class AudioWaveformService {
         },
       });
 
-      console.log(`[AudioWaveform] Cleaned up ${result.count} expired waveforms`);
-      
+      console.log(
+        `[AudioWaveform] Cleaned up ${result.count} expired waveforms`,
+      );
+
       return result.count;
     } catch (error) {
       console.error('[AudioWaveform] Cleanup failed:', error);
@@ -630,7 +643,7 @@ export class AudioWaveformService {
     try {
       const response = await axios.head(audioUrl);
       const contentType = response.headers['content-type'];
-      
+
       return (
         contentType?.includes('audio') ||
         audioUrl.match(/\.(mp3|wav|ogg|m4a|aac|flac)$/i) !== null

@@ -5,7 +5,7 @@ import { AudioWaveformService } from './audio-waveform.service';
 /**
  * PreGenerationService - 预生成策略服务
  * Pre-generation Strategy Service
- * 
+ *
  * 在音频上传时自动触发波形生成，提升用户体验
  * Automatically triggers waveform generation on audio upload to improve UX
  */
@@ -27,7 +27,7 @@ export class PreGenerationService {
   /**
    * 音频上传时触发（异步队列模式）
    * Trigger on audio upload (async queue mode)
-   * 
+   *
    * 推荐：使用异步队列，不阻塞上传响应
    * Recommended: Use async queue, no blocking
    */
@@ -61,7 +61,7 @@ export class PreGenerationService {
   /**
    * 音频上传时触发（同步模式 - 仅用于小文件）
    * Trigger on audio upload (sync mode - for small files only)
-   * 
+   *
    * 不推荐：会阻塞响应，仅用于小文件或测试
    * Not recommended: Blocks response, only for small files or testing
    */
@@ -72,11 +72,15 @@ export class PreGenerationService {
       );
 
       // 立即生成（阻塞）
-      await this.waveformService.generateWaveform(event.audioUrl, event.messageId, {
-        peaksCount: 100,
-        sampleRate: 44100,
-        normalize: true,
-      });
+      await this.waveformService.generateWaveform(
+        event.audioUrl,
+        event.messageId,
+        {
+          peaksCount: 100,
+          sampleRate: 44100,
+          normalize: true,
+        },
+      );
 
       console.log(
         `[PreGeneration] Waveform generated immediately for: ${event.messageId}`,
@@ -129,11 +133,14 @@ export class PreGenerationService {
   /**
    * 智能预生成策略
    * Smart pre-generation strategy
-   * 
+   *
    * 根据文件大小和服务器负载决定使用同步还是异步
    * Decides sync vs async based on file size and server load
    */
-  async smartPreGenerate(event: AudioUploadEvent, fileSizeBytes: number): Promise<void> {
+  async smartPreGenerate(
+    event: AudioUploadEvent,
+    fileSizeBytes: number,
+  ): Promise<void> {
     const FILE_SIZE_THRESHOLD = 500 * 1024; // 500KB
 
     if (fileSizeBytes < FILE_SIZE_THRESHOLD) {
@@ -154,7 +161,7 @@ export class PreGenerationService {
   /**
    * 预热缓存策略
    * Warm-up cache strategy
-   * 
+   *
    * 生成后立即预热Redis缓存
    * Warms up Redis cache immediately after generation
    */
@@ -200,7 +207,8 @@ export class PreGenerationService {
       waveformQueue: waveformStats,
       totalPending: waveformStats.waiting + waveformStats.active,
       completionRate:
-        waveformStats.completed / (waveformStats.completed + waveformStats.failed) || 0,
+        waveformStats.completed /
+          (waveformStats.completed + waveformStats.failed) || 0,
     };
   }
 
@@ -220,7 +228,7 @@ export class PreGenerationService {
   /**
    * 等待波形生成完成（轮询模式）
    * Wait for waveform generation (polling mode)
-   * 
+   *
    * 用于需要立即获取波形的场景
    * For scenarios that need immediate waveform
    */

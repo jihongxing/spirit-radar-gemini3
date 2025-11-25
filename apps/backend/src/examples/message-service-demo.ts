@@ -6,10 +6,10 @@
  * Demonstrates how to use MessageService features
  */
 
-import { PrismaClient } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
 import { MessageService } from '../services/message.service';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaService() as any;
 const messageService = new MessageService(prisma);
 
 // ============================================

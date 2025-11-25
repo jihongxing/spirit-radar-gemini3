@@ -1,10 +1,6 @@
 import { Module, Global } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { LogFactory } from '../factories/LogFactory';
-import { CacheFactory } from '../factories/CacheFactory';
-import { ExceptionFactory } from '../factories/ExceptionFactory';
-import { ValidatorFactory } from '../factories/ValidatorFactory';
-import { EventFactory } from '../factories/EventFactory';
+import { FactoryProvider } from '../factories';
 
 /**
  * 通用工厂模块 - 全局可用
@@ -12,23 +8,14 @@ import { EventFactory } from '../factories/EventFactory';
  *
  * 包含所有工厂类：LogFactory, CacheFactory, ExceptionFactory, ValidatorFactory, EventFactory
  * Contains all factory classes: LogFactory, CacheFactory, ExceptionFactory, ValidatorFactory, EventFactory
+ *
+ * 使用 FactoryProvider 统一管理所有工厂类的提供者和导出
+ * Uses FactoryProvider to unified manage all factory class providers and exports
  */
 @Global()
 @Module({
   imports: [ConfigModule],
-  providers: [
-    LogFactory,
-    CacheFactory,
-    ExceptionFactory,
-    ValidatorFactory,
-    EventFactory,
-  ],
-  exports: [
-    LogFactory,
-    CacheFactory,
-    ExceptionFactory,
-    ValidatorFactory,
-    EventFactory,
-  ],
+  providers: FactoryProvider.getProviders(),
+  exports: FactoryProvider.getProviders(),
 })
 export class CommonFactoryModule {}

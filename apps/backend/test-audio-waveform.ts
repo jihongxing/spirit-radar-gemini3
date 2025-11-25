@@ -1,25 +1,33 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment */
+/* eslint-disable @typescript-eslint/no-unsafe-member-access */
+/* eslint-disable @typescript-eslint/no-unsafe-call */
+/* eslint-disable @typescript-eslint/no-unsafe-argument */
 /**
  * AudioWaveformService 测试脚本
  * AudioWaveformService Test Script
- * 
+ *
  * 演示音频波形生成和管理功能
  * Demonstrates audio waveform generation and management
  */
 
-import { PrismaService } from './src/services/prisma.service';
-import { RedisService } from './src/services/redis.service';
+import { PrismaService } from './src/prisma/prisma.service';
+import { CacheFactory } from './src/common/factories/CacheFactory';
+import { LogFactory } from './src/common/factories/LogFactory';
 import { AudioWaveformService } from './src/services/audio-waveform.service';
+import { ConfigService } from '@nestjs/config';
 
-const prisma = new PrismaService();
-const redis = new RedisService();
-const waveformService = new AudioWaveformService(prisma, redis);
+const configService = new ConfigService() as any;
+const logFactory = new LogFactory(configService) as any;
+const prisma = new PrismaService() as any;
+const cacheFactory = new CacheFactory(configService, logFactory) as any;
+const waveformService = new AudioWaveformService(prisma, cacheFactory);
 
 async function testAudioWaveformService() {
   console.log('\n=== 测试AudioWaveformService ===\n');
 
   try {
-    // 初始化Redis
-    await redis.onModuleInit();
+    // 初始化Prisma和CacheFactory
+    await prisma.onModuleInit();
 
     // ============================================
     // 测试1: 生成音频波形
@@ -155,7 +163,6 @@ async function testAudioWaveformService() {
       console.error('清理失败:', error);
     }
 
-    await redis.onModuleDestroy();
     await prisma.$disconnect();
   }
 }

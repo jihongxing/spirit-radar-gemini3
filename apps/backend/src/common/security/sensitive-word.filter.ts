@@ -315,7 +315,7 @@ export class SensitiveWordFilter implements OnModuleInit {
     }
 
     for (let i = 0; i < text.length; i++) {
-      let currentMap = this.dfaMap;
+      let currentMap: any = this.dfaMap;
       let matchLength = 0;
 
       for (let j = i; j < text.length; j++) {
@@ -325,7 +325,7 @@ export class SensitiveWordFilter implements OnModuleInit {
           matchLength++;
           currentMap = currentMap.get(char);
 
-          if (currentMap.isEnd) {
+          if (currentMap && currentMap.isEnd) {
             return true;
           }
         } else {

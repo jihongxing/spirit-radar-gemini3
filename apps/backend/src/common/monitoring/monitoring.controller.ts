@@ -55,7 +55,7 @@ export class MonitoringController {
 
     // 检查数据库连接 (Check database connection)
     try {
-      await this.prisma.$queryRaw`SELECT 1`;
+      await (this.prisma as any).$queryRaw`SELECT 1`;
       checks.database = true;
     } catch (error) {
       console.error('Database health check failed:', error);

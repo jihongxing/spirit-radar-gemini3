@@ -416,7 +416,7 @@ export class ExceptionFactory {
   forbidden(): BusinessException {
     this.logger.warn('Forbidden access attempt');
     return new BusinessException(
-      ErrorCode.FORBIDDEN,
+      ErrorCode.PERMISSION_DENIED,
       '没有权限访问此资源 (Forbidden: No permission to access this resource)',
       HttpStatus.FORBIDDEN,
     );
@@ -501,8 +501,10 @@ export class ExceptionFactory {
    * 数据库错误
    * Database error
    */
-  databaseError(error: Error): BusinessException {
-    this.logger.error('Database error', error.stack);
+  databaseError(error?: Error): BusinessException {
+    if (error) {
+      this.logger.error('Database error', error.stack);
+    }
     return new BusinessException(
       ErrorCode.DATABASE_ERROR,
       '数据库操作失败 (Database operation failed)',

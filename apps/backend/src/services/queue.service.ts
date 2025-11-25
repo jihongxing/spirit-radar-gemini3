@@ -79,9 +79,12 @@ export class QueueService implements OnModuleInit {
     // ============================================
     // 创建波形生成队列
     // ============================================
-    this.waveformQueue = new Queue<WaveformGenerationJob>('waveform-generation', {
-      connection: redisConnection,
-    });
+    this.waveformQueue = new Queue<WaveformGenerationJob>(
+      'waveform-generation',
+      {
+        connection: redisConnection,
+      },
+    );
 
     this.waveformWorker = new Worker<WaveformGenerationJob>(
       'waveform-generation',
@@ -177,7 +180,10 @@ export class QueueService implements OnModuleInit {
       await this.searchService.indexMessage(data);
       console.log(`[QueueService] Index job completed: ${data.messageId}`);
     } catch (error) {
-      console.error(`[QueueService] Index job failed: ${data.messageId}`, error);
+      console.error(
+        `[QueueService] Index job failed: ${data.messageId}`,
+        error,
+      );
       throw error;
     }
   }
@@ -200,7 +206,6 @@ export class QueueService implements OnModuleInit {
         },
         removeOnComplete: true,
         removeOnFail: false,
-        timeout: 120000, // 超时2分钟
       });
 
       console.log('[QueueService] Waveform job added:', data.messageId);
@@ -255,11 +260,15 @@ export class QueueService implements OnModuleInit {
     try {
       console.log(`[QueueService] Processing waveform job: ${data.messageId}`);
 
-      await this.waveformService.generateWaveform(data.audioUrl, data.messageId, {
-        peaksCount: data.peaksCount,
-        sampleRate: data.sampleRate,
-        normalize: data.normalize,
-      });
+      await this.waveformService.generateWaveform(
+        data.audioUrl,
+        data.messageId,
+        {
+          peaksCount: data.peaksCount,
+          sampleRate: data.sampleRate,
+          normalize: data.normalize,
+        },
+      );
 
       console.log(`[QueueService] Waveform job completed: ${data.messageId}`);
     } catch (error) {

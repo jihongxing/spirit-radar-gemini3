@@ -44,11 +44,8 @@ export class LogFactory {
     gray: '\x1b[90m',
   };
 
-  constructor(
-    private readonly configService: ConfigService,
-    serviceName: string = 'SpiritRadar',
-  ) {
-    this.serviceName = serviceName;
+  constructor(private readonly configService: ConfigService) {
+    this.serviceName = 'SpiritRadar';
     this.logLevel = this.configService.get<string>('LOG_LEVEL', 'info');
   }
 

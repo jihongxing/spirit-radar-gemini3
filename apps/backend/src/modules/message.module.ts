@@ -6,8 +6,7 @@ import { SearchService } from '../services/search.service';
 import { AudioWaveformService } from '../services/audio-waveform.service';
 import { QueueService } from '../services/queue.service';
 import { PreGenerationService } from '../services/pre-generation.service';
-import { PrismaService } from '../services/prisma.service';
-import { RedisService } from '../services/redis.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 /**
  * MessageModule - 消息功能模块
@@ -15,7 +14,7 @@ import { RedisService } from '../services/redis.service';
  *
  * 整合消息相关的Controller、Service和Provider
  * Integrates message-related Controllers, Services, and Providers
- * 
+ *
  * 新增功能:
  * - 异步队列处理 (QueueService)
  * - 预生成策略 (PreGenerationService)
@@ -29,7 +28,6 @@ import { RedisService } from '../services/redis.service';
     QueueService,
     PreGenerationService,
     PrismaService,
-    RedisService,
   ],
   exports: [
     MessageService,

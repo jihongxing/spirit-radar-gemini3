@@ -1,5 +1,5 @@
 import { Module, Global } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
 import { LogFactory } from '../factories/LogFactory';
 
 /**
@@ -13,15 +13,7 @@ import { LogFactory } from '../factories/LogFactory';
 @Global()
 @Module({
   imports: [ConfigModule],
-  providers: [
-    {
-      provide: LogFactory,
-      useFactory: (configService: ConfigService) => {
-        return new LogFactory(configService, 'SpiritRadar');
-      },
-      inject: [ConfigService],
-    },
-  ],
+  providers: [LogFactory],
   exports: [LogFactory],
 })
 export class LogFactoryModule {}

@@ -42,8 +42,44 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     return this.prismaClient.gift;
   }
 
+  get giftTransaction() {
+    return this.prismaClient.giftTransaction;
+  }
+
   get userPersona() {
     return this.prismaClient.userPersona;
+  }
+
+  get comment() {
+    return this.prismaClient.comment;
+  }
+
+  get like() {
+    return this.prismaClient.like;
+  }
+
+  get follow() {
+    return this.prismaClient.follow;
+  }
+
+  get audioWaveform() {
+    return this.prismaClient.audioWaveform;
+  }
+
+  get messageFavorite() {
+    return this.prismaClient.messageFavorite;
+  }
+
+  get messageForward() {
+    return this.prismaClient.messageForward;
+  }
+
+  get messageRecall() {
+    return this.prismaClient.messageRecall;
+  }
+
+  get messageSearchIndex() {
+    return this.prismaClient.messageSearchIndex;
   }
 
   // 提供原始 $transaction 和其他方法
@@ -58,6 +94,14 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
 
   get $disconnect() {
     return this.prismaClient.$disconnect.bind(this.prismaClient);
+  }
+
+  get $queryRaw() {
+    return this.prismaClient.$queryRaw.bind(this.prismaClient);
+  }
+
+  get $queryRawUnsafe() {
+    return this.prismaClient.$queryRawUnsafe.bind(this.prismaClient);
   }
 
   async onModuleInit() {
